@@ -7,19 +7,31 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
+ * Punto de entrada del servidor TCP de FidESPN.
  *
- * @author Jhojan
+ * Se agrega un shutdown hook para cerrar la conexión MySQL
+ * limpiamente cuando el proceso termina.
+ *
+ * @author FidESPN Team
  */
 public class Servidor {
 
-    private static final int PUERTO      = 5000;
-    private static final int MAX_HILOS   = 20;
+    private static final int PUERTO    = 5000;
+    private static final int MAX_HILOS = 20;
 
     public static void main(String[] args) {
+
         AlmacenDatos almacen = new AlmacenDatos();
         almacen.cargarDatosPrueba();
 
         ExecutorService pool = Executors.newFixedThreadPool(MAX_HILOS);
+
+        // Cerrar conexión MySQL al apagar el servidor
+        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+            pool.shutdown();
+            ConexionDB.cerrar();
+            System.out.println("[Servidor] Recursos liberados. ¡Hasta luego!");
+        }));
 
         System.out.println("╔══════════════════════════════════════╗");
         System.out.println("║     FidESPN — Servidor TCP           ║");
@@ -28,15 +40,12 @@ public class Servidor {
 
         try (ServerSocket serverSocket = new ServerSocket(PUERTO)) {
             System.out.println("[Servidor] Escuchando en puerto " + PUERTO + "...\n");
-
             while (true) {
                 Socket clienteSocket = serverSocket.accept();
                 pool.execute(new HiloCliente(clienteSocket, almacen));
             }
         } catch (IOException e) {
             System.err.println("[Servidor] Error fatal: " + e.getMessage());
-        } finally {
-            pool.shutdown();
         }
     }
 }

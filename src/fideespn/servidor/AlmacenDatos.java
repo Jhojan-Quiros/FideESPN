@@ -1,82 +1,112 @@
 package fideespn.servidor;
 
 import fideespn.modelo.*;
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 
-
-/**
- *
- * @author Jhojan
- */
 public class AlmacenDatos {
 
-    private final List<Usuario>       usuarios    = Collections.synchronizedList(new ArrayList<>());
-    private final List<Partido>       partidos    = Collections.synchronizedList(new ArrayList<>());
-    private final List<Corresponsal>  corresponsales = Collections.synchronizedList(new ArrayList<>());
+    private final RepositorioDB repo;
 
+    public AlmacenDatos() {
+        this.repo = new RepositorioDB();
+    }
 
     public synchronized void agregarUsuario(Usuario u) {
-        usuarios.add(u);
-        if (u instanceof Corresponsal) {
-            corresponsales.add((Corresponsal) u);
+        try {
+            repo.insertarUsuario(u);
+        } catch (FidESPNException e) {
+            throw new RuntimeException("[DB] Error al agregar usuario: " + e.getMessage(), e);
         }
     }
 
     public synchronized Usuario buscarPorEmail(String email) {
-        for (Usuario u : usuarios) {
-            if (u.getEmail().equalsIgnoreCase(email)) return u;
+        try {
+            return repo.buscarPorEmail(email);
+        } catch (FidESPNException e) {
+            System.err.println("[DB] Error buscarPorEmail: " + e.getMessage());
+            return null;
         }
-        return null;
     }
 
     public synchronized boolean emailExiste(String email) {
-        return buscarPorEmail(email) != null;
+        try {
+            return repo.emailExiste(email);
+        } catch (FidESPNException e) {
+            System.err.println("[DB] Error emailExiste: " + e.getMessage());
+            return false;
+        }
     }
 
-
     public synchronized void agregarPartido(Partido p) {
-        partidos.add(p);
+        try {
+            int id = repo.insertarPartido(p);
+            p.setId(id);
+        } catch (FidESPNException e) {
+            throw new RuntimeException("[DB] Error al agregar partido: " + e.getMessage(), e);
+        }
     }
 
     public synchronized List<Partido> getPartidos() {
-        return new ArrayList<>(partidos);
+        try {
+            return repo.getPartidos();
+        } catch (FidESPNException e) {
+            System.err.println("[DB] Error getPartidos: " + e.getMessage());
+            return new java.util.ArrayList<>();
+        }
     }
 
     public synchronized Partido getPartido(int idx) {
-        if (idx < 0 || idx >= partidos.size()) return null;
-        return partidos.get(idx);
+        List<Partido> lista = getPartidos();
+        if (idx < 0 || idx >= lista.size()) return null;
+        return lista.get(idx);
     }
 
     public synchronized int totalPartidos() {
-        return partidos.size();
+        return getPartidos().size();
     }
 
-
     public synchronized List<Corresponsal> getCorresponsales() {
-        return new ArrayList<>(corresponsales);
+        try {
+            return repo.getCorresponsales();
+        } catch (FidESPNException e) {
+            System.err.println("[DB] Error getCorresponsales: " + e.getMessage());
+            return new java.util.ArrayList<>();
+        }
     }
 
     public synchronized Corresponsal buscarCorresponsal(String email) {
-        for (Corresponsal c : corresponsales) {
-            if (c.getEmail().equalsIgnoreCase(email)) return c;
+        try {
+            Usuario u = repo.buscarPorEmail(email);
+            return (u instanceof Corresponsal) ? (Corresponsal) u : null;
+        } catch (Exception e) {
+            System.err.println("[DB] Error buscarCorresponsal: " + e.getMessage());
+            return null;
         }
-        return null;
     }
 
+    public RepositorioDB getRepo() {
+        return repo;
+    }
 
-    // Usuario de prueba con diferentes perfiles
     public void cargarDatosPrueba() {
-        Administrador admin = new Administrador("Admin", "Sistema", "admin@fidespn.com", "admin123");
-        agregarUsuario(admin);
-
-        Corresponsal c1 = new Corresponsal("Luis", "Mora", "luis@fidespn.com", "pass123");
-        Corresponsal c2 = new Corresponsal("Ana", "Rojas", "ana@fidespn.com", "pass123");
-        agregarUsuario(c1);
-        agregarUsuario(c2);
-
-        Fanatico f1 = new Fanatico("Carlos", "Jimenez", "carlos@gmail.com", "fan123");
-        agregarUsuario(f1);
+        if (emailExiste("admin@fidespn.com")) {
+            System.out.println("[DB] Datos de prueba ya presentes en la BD.");
+            return;
+        }
+        System.out.println("[DB] Cargando datos de prueba iniciales...");
+        agregarUsuario(new Administrador("Admin",  "Sistema", "admin@fidespn.com", "admin123"));
+        agregarUsuario(new Corresponsal ("Luis",   "Mora",    "luis@fidespn.com",  "pass123"));
+        agregarUsuario(new Corresponsal ("Ana",    "Rojas",   "ana@fidespn.com",   "pass123"));
+        agregarUsuario(new Fanatico     ("Carlos", "Jimenez", "carlos@gmail.com",  "fan123"));
+        System.out.println("[DB] Datos de prueba cargados.");
+    }
+    
+    public synchronized Partido getPartidoPorId(int id) {
+        try {
+            return repo.getPartidoPorId(id);
+        } catch (FidESPNException e) {
+            System.err.println("[DB] Error getPartidoPorId: " + e.getMessage());
+            return null;
+        }
     }
 }

@@ -4,11 +4,19 @@ import java.io.Serializable;
 import java.util.ArrayList;
 
 /**
+ * Representa un partido de fútbol en el sistema FidESPN.
  *
- * @author Jhojan
+ * Se agrega el campo {@code id} (PK de la BD) y su getter/setter
+ * para que {@link fideespn.servidor.RepositorioDB} pueda referenciar
+ * la fila correspondiente en MySQL.
+ *
+ * @author FidESPN Team
  */
 public class Partido implements Serializable {
     private static final long serialVersionUID = 1L;
+
+    /** ID de la base de datos (-1 si el partido aún no fue persistido). */
+    private int id = -1;
 
     private String equipoLocal;
     private String equipoVisitante;
@@ -41,17 +49,23 @@ public class Partido implements Serializable {
         this.eventos         = new ArrayList<>();
     }
 
-    public String getEquipoLocal()        { return equipoLocal; }
-    public String getEquipoVisitante()    { return equipoVisitante; }
-    public String getFecha()              { return fecha; }
-    public String getHora()               { return hora; }
-    public int    getGolesLocal()         { return golesLocal; }
-    public int    getGolesVisitante()     { return golesVisitante; }
-    public Corresponsal getCorresponsal() { return corresponsal; }
-    public ArrayList<Evento> getEventos() { return eventos; }
+    // ── Getters ──────────────────────────────────────────
+    public int    getId()               { return id; }
+    public String getEquipoLocal()      { return equipoLocal; }
+    public String getEquipoVisitante()  { return equipoVisitante; }
+    public String getFecha()            { return fecha; }
+    public String getHora()             { return hora; }
+    public int    getGolesLocal()       { return golesLocal; }
+    public int    getGolesVisitante()   { return golesVisitante; }
+    public Corresponsal getCorresponsal(){ return corresponsal; }
+    public ArrayList<Evento> getEventos(){ return eventos; }
 
-    public void setCorresponsal(Corresponsal c) { this.corresponsal = c; }
+    // ── Setters ──────────────────────────────────────────
+    /** Asigna el ID generado por la BD tras la inserción. */
+    public void setId(int id)                       { this.id = id; }
+    public void setCorresponsal(Corresponsal c)     { this.corresponsal = c; }
 
+    // ── Operaciones ──────────────────────────────────────
     public void agregarEvento(Evento e) throws FidESPNException {
         if (e == null) throw new FidESPNException("El evento no puede ser nulo.");
         eventos.add(e);
